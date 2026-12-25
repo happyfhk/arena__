@@ -1,0 +1,437 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>쿠키런 킹덤 아레나 메모장</title>
+<style>
+*{box-sizing:border-box}
+:root{--bg:#f3f4f6;--card:#fff;--ink:#252832;--muted:#777f8d;--line:#e6e8ed;--dark:#30343d;--soft:#666d78;--accent:#7967c8;--accent-light:#f0edff;--red:#df6262;--green:#33966b}
+body{margin:0;background:var(--bg);font-family:Arial,"Malgun Gothic",sans-serif;color:var(--ink);min-height:100vh}
+button,input,textarea,select{font:inherit}
+button{cursor:pointer}
+.container{width:min(900px,92%);margin:34px auto 60px}
+header{text-align:center;margin-bottom:22px}
+h1{font-size:clamp(23px,4vw,30px);margin:0 0 7px;letter-spacing:-.7px}
+.sub{color:var(--muted);font-size:13px}
+.toolbar{display:flex;justify-content:center;gap:9px;flex-wrap:wrap;margin:20px 0 14px}
+button{border:0;border-radius:9px;padding:11px 17px;background:var(--dark);color:white;font-size:14px;transition:.15s}
+button:hover{filter:brightness(1.12);transform:translateY(-1px)}
+button.secondary{background:#626975}
+button.light{background:#eceef2;color:#353943}
+button.purple{background:var(--accent)}
+button.red{background:#fff0f0;color:var(--red)}
+button.small{padding:7px 11px;font-size:12px}
+.view-info{background:var(--card);border-radius:11px;padding:13px 16px;margin:0 auto 14px;text-align:center;box-shadow:0 2px 7px #0000000a;font-size:14px;color:var(--muted)}
+.view-info strong{color:var(--ink);margin-left:5px}
+.view{display:none}.view.active{display:block}
+.panel{background:var(--card);border-radius:12px;padding:19px;box-shadow:0 2px 8px #0000000a}
+.panel-head{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-bottom:14px}
+.panel-head h2{font-size:18px;margin:0}
+.people-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(190px,1fr));gap:10px}
+#allRecordsList .item{cursor:default}
+#allRecordsList .nickname{margin-bottom:5px}
+#allRecordsList .item-left{cursor:pointer}
+#allRecordsList .item-left:hover .nickname{text-decoration:underline}
+#inputForm .modal-stack>button{width:100%}
+.person-card{width:100%;display:flex;justify-content:space-between;align-items:center;text-align:left;background:#fff;color:var(--ink);border:1px solid var(--line);padding:15px;border-radius:10px}
+.person-card:hover{background:#faf9ff;border-color:#c9c0f1}
+.person-card .name{font-weight:bold;font-size:16px}
+.person-card .count{font-size:12px;color:var(--muted);white-space:nowrap}
+.empty{text-align:center;color:#999;padding:65px 10px;line-height:1.7}
+.list{height:min(550px,65vh);overflow-y:auto;padding:3px}
+.item{background:#fff;border:1px solid #eceef2;border-radius:10px;padding:14px 16px;margin-bottom:10px;display:flex;align-items:center;justify-content:space-between;gap:12px;box-shadow:0 2px 6px #00000008}
+.item-left{min-width:0}.nickname{font-size:16px;font-weight:bold;margin-bottom:5px;overflow-wrap:anywhere}.time{color:#68707d;font-size:13px;line-height:1.5}
+.item-actions{display:flex;align-items:center;gap:6px}.delete{background:none;color:#999;font-size:21px;padding:4px 8px}.delete:hover{color:var(--red)}
+.form-grid{display:grid;grid-template-columns:minmax(160px,2fr) minmax(90px,1fr) minmax(90px,1fr) auto;gap:10px;align-items:end}
+.field{display:flex;flex-direction:column;gap:6px;min-width:0}
+.field label{font-size:12px;color:var(--muted)}
+input,textarea,select{width:100%;border:1px solid #d9dde4;border-radius:8px;padding:11px 12px;background:#fff;color:var(--ink);outline:none}
+input:focus,textarea:focus,select:focus{border-color:#9889dc;box-shadow:0 0 0 3px #7967c818}
+textarea{min-height:76px;resize:vertical}
+.hint{font-size:12px;color:#9298a2;margin:10px 0 0;line-height:1.6}
+.detail-title{display:flex;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px}
+.detail-title h2{margin:0;font-size:21px}
+.section-title{font-size:14px;color:#747b87;margin:20px 0 10px}
+.deck-top{display:flex;justify-content:space-between;align-items:end;gap:12px;flex-wrap:wrap;margin-bottom:17px}
+.deck-top h2{margin:0;font-size:20px}
+.deck-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(245px,1fr));gap:11px}
+.deck-card{border:1px solid var(--line);border-radius:11px;padding:12px;background:#fff;min-width:0}
+.deck-card-head{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.deck-card-head strong{font-size:14px}
+.deck-fields{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;align-items:start}
+.deck-card p{margin:0;font-size:12px;line-height:1.4;overflow-wrap:anywhere;white-space:pre-wrap;min-width:0}
+.deck-card .label{display:block;color:#8b929d;font-size:10px;margin-bottom:2px}
+.deck-card .deck-memo{border-top:1px solid var(--line);margin-top:8px;padding-top:7px;font-size:12px}
+.deck-card .deck-memo .label{display:inline;margin:0 6px 0 0}
+@media(max-width:480px){.deck-fields{grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}.deck-card{padding:9px}.deck-card p{font-size:11px}.deck-card .label{font-size:9px}}
+.win{color:var(--green);font-weight:bold}.loss{color:var(--red);font-weight:bold}
+.modal-background{display:none;position:fixed;inset:0;background:#0007;align-items:center;justify-content:center;padding:18px;z-index:20}
+.modal-background.show{display:flex}
+.modal{width:min(440px,100%);max-height:90vh;overflow:auto;background:#fff;border-radius:13px;padding:23px;box-shadow:0 12px 40px #0003}
+.modal.wide{width:min(540px,100%)}
+.modal h2{font-size:19px;margin:0 0 17px}
+.modal input,.modal textarea,.modal select{margin:0}
+.modal-stack{display:flex;flex-direction:column;gap:12px}
+.modal-buttons{display:flex;gap:8px;margin-top:16px}
+.modal-buttons button{flex:1}
+.error{color:var(--red);font-size:12px;min-height:16px;margin-top:7px}
+#recordToolbar{display:none}
+@media(max-width:620px){
+ .container{width:94%;margin:22px auto 40px}
+ .panel{padding:14px}
+ .form-grid{grid-template-columns:1fr 1fr}
+ .form-grid .name-field{grid-column:1/-1}
+ .form-grid button{grid-column:1/-1}
+ .people-grid{grid-template-columns:1fr 1fr}
+ .person-card{padding:12px;gap:7px;align-items:flex-start;flex-direction:column}
+ .item{padding:12px}.nickname{font-size:15px}
+}
+@media(max-width:390px){.people-grid{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<div class="container">
+<header>
+  <h1>⚔️ 쿠키런 킹덤 아레나 메모장</h1>
+  <div class="sub">아레나 상대 기록과 덱 정보를 정리하는 공간</div>
+</header>
+
+<nav class="toolbar" id="mainToolbar">
+  <button class="secondary" id="openViewTime">볼 시간</button>
+  <button id="openInput">입력</button>
+  <button class="secondary" id="openSpecific">특정인</button>
+  <button class="purple" id="openDeckMode">기록</button>
+</nav>
+<nav class="toolbar" id="recordToolbar">
+  <button class="secondary" id="goBack">← 돌아가기</button>
+  <button class="purple" id="newDeckRecord">＋ 기록 추가</button>
+</nav>
+
+<div class="view-info" id="viewInfo">볼 시간 : <strong id="viewTimeText"></strong></div>
+
+<main>
+  <!-- 메인: 모든 사람의 기록을 한 화면에 표시 -->
+  <section class="view active" id="peopleView">
+    <div class="panel">
+      <div class="panel-head"><h2>전체 기록</h2><span class="sub" id="peopleCount">0개</span></div>
+      <div class="list" id="allRecordsList"></div>
+      <div class="empty" id="peopleEmpty">아직 기록이 없습니다.<br>상단의 <b>입력</b> 버튼으로 첫 기록을 추가해 주세요.</div>
+    </div>
+  </section>
+
+  <!-- 특정 유저의 시간 기록 -->
+  <section class="view" id="detailView">
+    <div class="panel">
+      <div class="detail-title"><h2 id="detailName"></h2><button class="light small" id="showAll">전체 보기</button></div>
+      <div class="list" id="detailList"></div>
+    </div>
+  </section>
+
+  <!-- 기록 모드: 유저별 덱 메모 -->
+  <section class="view" id="deckView">
+    <div class="panel">
+      <div class="deck-top">
+        <div><div class="sub">선택한 유저의 전투 메모</div><h2 id="deckHeading">덱 기록</h2></div>
+        <div class="field" style="width:min(230px,100%)"><label for="deckPerson">유저 선택</label><select id="deckPerson"><option value="">유저를 선택하세요</option></select></div>
+      </div>
+      <div class="deck-grid" id="deckGrid"></div>
+      <div class="empty" id="deckEmpty">유저를 선택하면 저장된 덱 기록이 표시됩니다.</div>
+    </div>
+  </section>
+</main>
+</div>
+
+<!-- 볼 시간 팝업 -->
+<div class="modal-background" id="viewModal"><div class="modal">
+  <h2>볼 시간 설정</h2>
+  <div class="modal-stack">
+    <div class="field"><label for="viewDate">날짜</label><input type="date" id="viewDate"></div>
+    <div class="field"><label for="viewClock">시간</label><input type="time" id="viewClock"></div>
+  </div>
+  <div class="error" id="viewError"></div>
+  <div class="modal-buttons"><button id="saveViewTime">확인</button><button class="light" data-close="viewModal">취소</button></div>
+</div></div>
+
+<!-- 입력 팝업 -->
+<div class="modal-background" id="inputModal"><div class="modal">
+  <h2>복수 기록 입력</h2>
+  <form id="inputForm" novalidate>
+    <div class="modal-stack">
+      <div class="field"><label for="inputName">닉네임 (기존 닉네임은 목록에서 선택 가능)</label><input id="inputName" list="knownNames" placeholder="닉네임 입력 또는 목록에서 선택" autocomplete="off" required><datalist id="knownNames"></datalist></div>
+      <div class="field"><label for="inputRelative">시간 (일 시간)</label><input id="inputRelative" inputmode="numeric" placeholder="예: 1 10" autocomplete="off" required></div>
+      <button type="button" class="purple" id="saveInputButton">확인</button>
+    </div>
+    <div class="hint">예: <b>1 10</b> 입력 시 1일 10시간 전으로 저장됩니다. 숫자 두 개를 띄어쓰기로 구분해 주세요. 엔터키로 등록할 수 있습니다.</div>
+    <div class="error" id="inputError"></div>
+  </form>
+</div></div>
+
+<!-- 특정인 팝업 -->
+<div class="modal-background" id="specificModal"><div class="modal">
+  <h2>특정인 보기</h2>
+  <div class="field"><label for="specificName">닉네임</label><input id="specificName" list="knownNames" placeholder="확인할 닉네임 입력"></div>
+  <div class="error" id="specificError"></div>
+  <div class="modal-buttons"><button id="findSpecific">확인</button><button class="light" id="clearSpecific">전체 보기</button></div>
+</div></div>
+
+<!-- 덱 기록 팝업 -->
+<div class="modal-background" id="deckModal"><div class="modal wide">
+  <h2>전투 기록 추가</h2>
+  <form id="deckForm">
+    <div class="modal-stack">
+      <div class="field"><label for="deckPowerInput">전투력</label><input id="deckPowerInput" placeholder="예: 2,500,000"></div>
+      <div class="field"><label for="enemyDeckInput">상대 덱</label><textarea id="enemyDeckInput" placeholder="상대 쿠키 조합"></textarea></div>
+      <div class="field"><label for="myDeckInput">내 덱</label><textarea id="myDeckInput" placeholder="사용한 내 쿠키 조합"></textarea></div>
+      <div class="field"><label for="resultInput">승패 여부</label><select id="resultInput"><option>승리</option><option>패배</option><option>무승부</option></select></div>
+      <div class="field"><label for="memoInput">메모</label><textarea id="memoInput" placeholder="추가 메모"></textarea></div>
+    </div>
+    <div class="modal-buttons"><button type="button" id="saveDeckRecordButton" class="purple">저장</button><button type="button" class="light" data-close="deckModal">취소</button></div>
+  </form>
+</div></div>
+
+<script>
+/* 기존 arenaRecords 데이터는 그대로 읽어오고, 새 데이터는 확장 저장소에 보관 */
+const STORE_KEY="arenaRemakeData";
+const LEGACY_KEY="arenaRecords";
+let data=loadData();
+let viewTime=new Date();
+let selectedPerson="";
+
+function loadData(){
+  let saved;
+  try{saved=JSON.parse(localStorage.getItem(STORE_KEY));}catch(e){}
+  if(saved && Array.isArray(saved.people)) return saved;
+
+  let people=[];
+  try{
+    const old=JSON.parse(localStorage.getItem(LEGACY_KEY)||"[]");
+    old.forEach(r=>{
+      const name=(r.nickname||"").trim();
+      if(!name)return;
+      let p=people.find(x=>x.name===name);
+      if(!p){p={name,records:[],decks:[]};people.push(p);}
+      p.records.push({id:String(r.id??Date.now()+Math.random()),eventTime:new Date(r.eventTime).getTime()});
+    });
+  }catch(e){}
+  return {people};
+}
+function save(){localStorage.setItem(STORE_KEY,JSON.stringify(data));}
+function escapeHTML(s){return String(s??"").replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));}
+function getPerson(name){return data.people.find(p=>p.name===name);}
+function ensurePerson(name){
+  let p=getPerson(name);
+  if(!p){p={name,records:[],decks:[]};data.people.push(p);}
+  if(!p.records)p.records=[];if(!p.decks)p.decks=[];
+  return p;
+}
+function openModal(id){document.getElementById(id).classList.add("show");}
+function closeModal(id){document.getElementById(id).classList.remove("show");}
+document.querySelectorAll("[data-close]").forEach(b=>b.onclick=()=>closeModal(b.dataset.close));
+document.querySelectorAll(".modal-background").forEach(m=>m.addEventListener("click",e=>{if(e.target===m)closeModal(m.id);}));
+function showView(id){
+  document.querySelectorAll(".view").forEach(v=>v.classList.toggle("active",v.id===id));
+  const deck=id==="deckView";
+  document.getElementById("mainToolbar").style.display=deck?"none":"flex";
+  document.getElementById("recordToolbar").style.display=deck?"flex":"none";
+  document.getElementById("viewInfo").style.display=deck?"none":"block";
+}
+function formatDate(date){
+  return new Intl.DateTimeFormat("ko-KR",{timeZone:"Asia/Seoul",year:"numeric",month:"2-digit",day:"2-digit",hour:"2-digit",minute:"2-digit",hour12:false}).format(date);
+}
+function getRelativeText(eventTime){
+  let diff=viewTime.getTime()-eventTime;
+  if(diff<0) return relativeParts(-diff)+" 후";
+  return relativeParts(diff)+" 전";
+}
+function relativeParts(ms){
+  let total=Math.floor(ms/60000),days=Math.floor(total/1440);
+  total%=1440;let hours=Math.floor(total/60),minutes=total%60;
+  let out="";if(days)out+=days+"일 ";if(hours)out+=hours+"시간 ";
+  if(minutes||!out)out+=minutes+"분";
+  return out.trim();
+}
+function updateViewText(){
+  document.getElementById("viewTimeText").textContent=formatDate(viewTime);
+}
+function renderPeople(){
+  const list=document.getElementById("allRecordsList");
+  list.innerHTML="";
+  data.people.sort((a,b)=>a.name.localeCompare(b.name,"ko"));
+
+  const all=[];
+  data.people.forEach(p=>{
+    (p.records||[]).forEach(r=>all.push({name:p.name,record:r,person:p}));
+  });
+  all.sort((a,b)=>b.record.eventTime-a.record.eventTime);
+
+  all.forEach(({name,record:r,person:p})=>{
+    const item=document.createElement("div");item.className="item";
+    const left=document.createElement("div");left.className="item-left";
+    left.innerHTML=`<div class="nickname">${escapeHTML(name)}</div><div class="time">${getRelativeText(r.eventTime)} · ${formatDate(new Date(r.eventTime))}</div>`;
+    left.onclick=()=>openPerson(name);
+    const del=document.createElement("button");del.className="delete";del.textContent="×";del.title="삭제";
+    del.onclick=()=>{p.records=p.records.filter(x=>x.id!==r.id);save();renderPeople();};
+    item.append(left,del);list.appendChild(item);
+  });
+
+  document.getElementById("peopleEmpty").style.display=all.length?"none":"block";
+  document.getElementById("peopleCount").textContent=all.length+"개";
+  document.getElementById("knownNames").innerHTML=data.people.map(p=>`<option value="${escapeHTML(p.name)}">`).join("");
+  const select=document.getElementById("deckPerson"),old=select.value;
+  select.innerHTML='<option value="">유저를 선택하세요</option>'+data.people.map(p=>`<option value="${escapeHTML(p.name)}">${escapeHTML(p.name)}</option>`).join("");
+  if(getPerson(old))select.value=old;
+}
+function openPerson(name){
+  const p=getPerson(name);if(!p)return;
+  selectedPerson=name;document.getElementById("detailName").textContent=name+"의 기록";
+  const list=document.getElementById("detailList");list.innerHTML="";
+  if(!p.records.length){list.innerHTML='<div class="empty">등록된 기록이 없습니다.</div>';}
+  [...p.records].sort((a,b)=>a.eventTime-b.eventTime).forEach(r=>{
+    const item=document.createElement("div");item.className="item";
+    const left=document.createElement("div");left.className="item-left";
+    left.innerHTML=`<div class="nickname">${escapeHTML(name)}</div><div class="time">${getRelativeText(r.eventTime)} · ${formatDate(new Date(r.eventTime))}</div>`;
+    const del=document.createElement("button");del.className="delete";del.textContent="×";del.title="삭제";
+    del.onclick=()=>{p.records=p.records.filter(x=>x.id!==r.id);save();openPerson(name);renderPeople();};
+    item.append(left,del);list.appendChild(item);
+  });
+  showView("detailView");
+}
+function openInput(){
+  renderPeople();
+  document.getElementById("inputForm").reset();
+  document.getElementById("inputRelative").value="";
+  document.getElementById("inputError").textContent="";
+  openModal("inputModal");setTimeout(()=>document.getElementById("inputName").focus(),40);
+}
+document.getElementById("openInput").onclick=openInput;
+
+/* 닉네임 칸에서 Enter를 누르면 시간 칸으로 이동 */
+document.getElementById("inputName").addEventListener("keydown",e=>{
+  if(e.key==="Enter"){
+    e.preventDefault();
+    document.getElementById("inputRelative").focus();
+  }
+});
+
+/* 확인 버튼과 Enter 키가 같은 저장 함수를 직접 실행하도록 처리 */
+function saveInputRecord(){
+  const name=document.getElementById("inputName").value.trim();
+  const relative=document.getElementById("inputRelative").value.trim();
+  const parts=relative.split(/\s+/);
+  const error=document.getElementById("inputError");
+
+  if(!name){error.textContent="닉네임을 입력해 주세요.";document.getElementById("inputName").focus();return;}
+  if(parts.length!==2 || !parts.every(x=>/^\d+$/.test(x))){
+    error.textContent="시간은 '일 시간' 형식으로 입력해 주세요. 예: 1 10";
+    document.getElementById("inputRelative").focus();return;
+  }
+  const days=Number(parts[0]),hours=Number(parts[1]);
+  if(!Number.isSafeInteger(days)||days<0||!Number.isInteger(hours)||hours<0||hours>23){
+    error.textContent="일은 0 이상의 정수, 시간은 0~23의 정수로 입력해 주세요.";
+    document.getElementById("inputRelative").focus();return;
+  }
+
+  const eventTime=Date.now()-(days*24+hours)*3600000;
+  ensurePerson(name).records.push({
+    id:(window.crypto&&typeof window.crypto.randomUUID==="function")?window.crypto.randomUUID():String(Date.now()+Math.random()),
+    eventTime
+  });
+  save();renderPeople();closeModal("inputModal");showView("peopleView");
+}
+
+document.getElementById("saveInputButton").addEventListener("click",saveInputRecord);
+document.getElementById("inputRelative").addEventListener("keydown",e=>{
+  if(e.key==="Enter"){e.preventDefault();saveInputRecord();}
+});
+document.getElementById("inputForm").addEventListener("submit",e=>{
+  e.preventDefault();saveInputRecord();
+});
+document.getElementById("openViewTime").onclick=()=>{
+  const d=viewTime;
+  document.getElementById("viewDate").value=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,"0")}-${String(d.getDate()).padStart(2,"0")}`;
+  document.getElementById("viewClock").value=`${String(d.getHours()).padStart(2,"0")}:${String(d.getMinutes()).padStart(2,"0")}`;
+  document.getElementById("viewError").textContent="";openModal("viewModal");
+};
+document.getElementById("saveViewTime").onclick=()=>{
+  const date=document.getElementById("viewDate").value,clock=document.getElementById("viewClock").value;
+  if(!date||!clock){document.getElementById("viewError").textContent="날짜와 시간을 입력해 주세요.";return;}
+  const [y,m,d]=date.split("-").map(Number),[h,min]=clock.split(":").map(Number);
+  viewTime=new Date(y,m-1,d,h,min);updateViewText();closeModal("viewModal");
+  renderPeople();
+  if(selectedPerson&&document.getElementById("detailView").classList.contains("active"))openPerson(selectedPerson);
+};
+document.getElementById("openSpecific").onclick=()=>{document.getElementById("specificName").value="";document.getElementById("specificError").textContent="";openModal("specificModal");setTimeout(()=>document.getElementById("specificName").focus(),40);};
+function findSpecific(){
+  const name=document.getElementById("specificName").value.trim();
+  if(!getPerson(name)){document.getElementById("specificError").textContent="등록된 이름이 없습니다.";return;}
+  closeModal("specificModal");openPerson(name);
+}
+document.getElementById("findSpecific").onclick=findSpecific;
+document.getElementById("specificName").addEventListener("keydown",e=>{if(e.key==="Enter")findSpecific();});
+document.getElementById("clearSpecific").onclick=()=>{closeModal("specificModal");showView("peopleView");};
+document.getElementById("showAll").onclick=()=>showView("peopleView");
+
+/* 덱 기록 화면 */
+document.getElementById("openDeckMode").onclick=()=>{renderPeople();showView("deckView");};
+document.getElementById("goBack").onclick=()=>showView("peopleView");
+document.getElementById("deckPerson").onchange=renderDecks;
+function renderDecks(){
+  const name=document.getElementById("deckPerson").value,p=getPerson(name);
+  document.getElementById("deckHeading").textContent=name?name+"의 덱 기록":"덱 기록";
+  const grid=document.getElementById("deckGrid");grid.innerHTML="";
+  document.getElementById("deckEmpty").style.display=p&&p.decks.length?"none":"block";
+  if(!p)return;
+  [...p.decks].sort((a,b)=>b.created-a.created).forEach((r,i)=>{
+    const card=document.createElement("article");card.className="deck-card";
+    const resultClass=r.result==="승리"?"win":r.result==="패배"?"loss":"";
+    card.innerHTML=`<div class="deck-card-head"><strong>전투 기록 ${p.decks.length-i}</strong><button class="delete" aria-label="삭제">×</button></div>
+      <div class="deck-fields">
+        <p><span class="label">전투력</span>${escapeHTML(r.power||"미입력")}</p>
+        <p><span class="label">상대 덱</span>${escapeHTML(r.enemy||"미입력")}</p>
+        <p><span class="label">내 덱</span>${escapeHTML(r.mine||"미입력")}</p>
+        <p><span class="label">승패 여부</span><span class="${resultClass}">${escapeHTML(r.result)}</span></p>
+      </div>
+      <p class="deck-memo"><span class="label">메모</span>${escapeHTML(r.memo||"없음")}</p>`;
+    card.querySelector("button").onclick=()=>{p.decks=p.decks.filter(x=>x.id!==r.id);save();renderDecks();};
+    grid.appendChild(card);
+  });
+}
+document.getElementById("newDeckRecord").onclick=()=>{
+  if(!document.getElementById("deckPerson").value){alert("먼저 유저를 선택해 주세요.");return;}
+  document.getElementById("deckForm").reset();openModal("deckModal");
+};
+function saveDeckRecord(){
+  const personName=document.getElementById("deckPerson").value;
+  const p=getPerson(personName);
+  if(!p){alert("먼저 유저를 선택해 주세요.");return;}
+
+  p.decks.push({
+    id:(window.crypto&&typeof window.crypto.randomUUID==="function")?window.crypto.randomUUID():String(Date.now()+Math.random()),
+    created:Date.now(),
+    power:document.getElementById("deckPowerInput").value.trim(),
+    enemy:document.getElementById("enemyDeckInput").value.trim(),
+    mine:document.getElementById("myDeckInput").value.trim(),
+    result:document.getElementById("resultInput").value,
+    memo:document.getElementById("memoInput").value.trim()
+  });
+  save();
+  closeModal("deckModal");
+  renderDecks();
+}
+
+document.getElementById("saveDeckRecordButton").addEventListener("click",saveDeckRecord);
+document.getElementById("deckForm").addEventListener("submit",e=>{
+  e.preventDefault();
+  saveDeckRecord();
+});
+document.getElementById("deckForm").addEventListener("keydown",e=>{
+  if(e.key==="Enter" && e.target.tagName!=="TEXTAREA"){
+    e.preventDefault();
+    saveDeckRecord();
+  }
+});
+updateViewText();renderPeople();
+</script>
+</body>
+</html>
